@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="FloraCycle - Simulador interactivo de crecimiento de plantas">
+    <meta name="theme-color" content="#27ae60">
+    <title>🌿 FloraCycle - Simulador de Plantas</title>
+    <style>
+        /* ============================================
+           RESET Y VARIABLES CSS
+           ============================================ */
+        :root {
+            --primary-color: #27ae60;
+            --secondary-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --info-color: #3498db;
+            --dark-bg: #1e272e;
+            --card-bg: #2d3436;
+            --text-primary: #dfe6e9;
+            --text-secondary: #b2bec3;
+            --border-radius: 15px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow: 0 4px 15px rgba(0,0,0,0.2);
+            --shadow-hover: 0 6px 25px rgba(0,0,0,0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #1e272e 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ============================================
+           CONTENEDOR PRINCIPAL
+           ============================================ */
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px 15px 80px;
+            min-height: 100vh;
+        }
+
+        /* ============================================
+           HEADER
+           ============================================ */
+        .app-header {
+            text-align: center;
+            margin-bottom: 25px;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        .app-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .app-header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* ============================================
+           SECCIONES
+           ============================================ */
+        .section {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* ============================================
+           TARJETAS Y BOTONES
+           ============================================ */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            width: 100%;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn.danger { background: var(--danger-color); }
+        .btn.warning { background: var(--warning-color); }
+        .btn.info { background: var(--info-color); }
+
+        /* ============================================
+           GRID DE PLANTAS Y CATEGORÍAS
+           ============================================ */
+        .category-grid, .plants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .plant-card, .category-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .plant-card:hover, .category-card:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .plant-card.completed::after {
+            content: '✅';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 1.5rem;
+        }
+
+        .plant-emoji, .category-icon {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            animation: bounce 2s infinite;
+        }
+
+        .plant-card h3, .category-card h3 {
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+
+        /* ============================================
+           SIMULADOR
+           ============================================ */
+        .plant-visual-container {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, rgba(46,204,113,0.1) 0%, rgba(52,152,219,0.1) 100%);
+            border-radius: var(--border-radius);
+            margin-bottom: 25px;
+            position: relative;
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .plant-visual {
+            font-size: 8rem;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .plant-visual.growing {
+            animation: grow 0.6s ease-out, float 3s ease-in-out infinite;
+        }
+
+        .stage-info {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-top: 15px;
+            text-shadow: 1px 1px 5px rgba(0,0,0,0.3);
+        }
+
+        /* ============================================
+           BARRA DE PROGRESO
+           ============================================ */
+        .progress-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+            height: 30px;
+            margin: 20px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            transition: width 1s ease-out;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 15px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(46,204,113,0.5);
+        }
+
+        /* ============================================
+           ESTADÍSTICAS
+           ============================================ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        /* ============================================
+           CONTROLES DEL JUEGO
+           ============================================ */
+        .controls-panel {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group h4 {
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .control-btn:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: var(--primary-color);
+        }
+
+        .control-btn.active {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 15px rgba(46,204,113,0.5);
+        }
+
+        /* ============================================
+           MODALES
+           ============================================ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease-out;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.5);
+            animation: slideUp 0.4s ease-out;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        /* ============================================
+           NAVEGACIÓN INFERIOR
+           ============================================ */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card-bg);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+
+        .nav-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.75rem;
+        }
+
+        .nav-btn .nav-icon {
+            font-size: 1.5rem;
+        }
+
+        .nav-btn.active {
+            color: var(--primary-color);
+        }
+
+        .nav-btn:hover {
+            color: var(--secondary-color);
+        }
+
+        /* ============================================
+           ENCICLOPEDIA
+           ============================================ */
+        .encyclopedia-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .encyclopedia-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            opacity: 0.5;
+        }
+
+        .encyclopedia-card.completed {
+            opacity: 1;
+        }
+
+        .encyclopedia-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* ============================================
+           SISTEMA DE NOTIFICACIONES
+           ============================================ */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--primary-color);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: var(--shadow-hover);
+            z-index: 2000;
+            animation: slideInRight 0.4s ease-out;
+            max-width: 350px;
+        }
+
+        .notification.error {
+            background: var(--danger-color);
+        }
+
+        .notification.warning {
+            background: var(--warning-color);
+        }
+
+        .notification.info {
+            background: var(--info-color);
+        }
+
+        /* ============================================
+           MODO SELECCIÓN
+           ============================================ */
+        .mode-selection-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .mode-btn {
+            padding: 30px 20px;
+            background: var(--card-bg);
+            border: 3px solid rgba(255,255,255,0.1);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .mode-btn:hover {
+            border-color: var(--primary-color);
+            transform: scale(1.05);
+        }
+
+        .mode-btn.active {
+            border-color: var(--primary-color);
+            background: rgba(46,204,113,0.2);
+        }
+
+        .mode-btn.arcade {
+            border-color: #e74c3c;
+        }
+
+        .mode-btn.realistic {
+            border-color: #3498db;
+        }
+
+        .mode-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .mode-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .mode-description {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* ============================================
+           UTILIDADES
+           ============================================ */
+        .text-center { text-align: center; }
+        .mt-20 { margin-top: 20px; }
+        .mb-20 { margin-bottom: 20px; }
+        .hidden { display: none !important; }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        /* ============================================
+           ANIMACIONES
+           ============================================ */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes grow {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 480px) {
+            .app-header h1 { font-size: 2rem; }
+            .plant-visual { font-size: 6rem; }
+            .category-grid, .plants-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .modal-content { padding: 20px; }
+            .control-btn { font-size: 0.8rem; padding: 10px 15px; }
+        }
+
+        /* ============================================
+           ACCESIBILIDAD
+           ============================================ */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+
+        *:focus-visible {
+            outline: 3px solid var(--primary-color);
+            outline-offset: 2px;
+        }
+
+        /* ============================================
+           LOADING SPINNER
+           ============================================ */
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Contenedor principal de la aplicación -->
+    <div class="app-container" role="main">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <h1 role="banner">🌿 FloraCycle</h1>
+            <p>Simulador de Crecimiento de Plantas</p>
+        </header>
+
+        <!-- ============================================
+             SECCIÓN: MENÚ PRINCIPAL
+             ============================================ -->
+        <section id="main-menu" class="section active" aria-label="Menú principal">
+            <div class="card">
+                <h2 class="text-center mb-20">Selecciona una Categoría</h2>
+                <div class="category-grid">
+                    <div class="category-card" onclick="gameController.showCategory('flowers')" role="button" tabindex="0" aria-label="Categoría Flores">
+                        <div class="category-icon">🌸</div>
+                        <h3>Flores</h3>
+                    </div>
+                    <div class="category-card" onclick="gameController.showCategory('trees')" role="button" tabindex="0" aria-label="Categoría Árboles">
+                        <div class="category-icon">🌳</div>
+                        <h3>Árboles</h3>
+                    </div>
+                    <div class="category-card" onclick="gameController.showCategory('vegetables')" role="button" tabindex="0" aria-label="Categoría Vegetales">
+                        <div class="category-icon">🥬</div>
+                        <h3>Vegetales</h3>
+                    </div>
+                    <div class="category-card" onclick="gameController.showCategory('exotic')" role="button" tabindex="0" aria-label="Categoría Plantas Exóticas">
+                        <div class="category-icon">🌵</div>
+                        <h3>Exóticas</h3>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             SECCIÓN: SELECCIÓN DE PLANTA
+             ============================================ -->
+        <section id="plant-selection" class="section" aria-label="Selección de planta">
+            <div class="card">
+                <button class="btn" onclick="gameController.showSection('main-menu')" aria-label="Volver al menú">
+                    ⬅️ Volver
+                </button>
+                <h2 id="category-title" class="text-center mb-20">Plantas</h2>
+                <div id="plants-grid" class="plants-grid" role="list"></div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             SECCIÓN: SELECCIÓN DE MODO
+             ============================================ -->
+        <section id="mode-selection" class="section" aria-label="Selección de modo de juego">
+            <div class="card">
+                <button class="btn" onclick="gameController.showSection('plant-selection')" aria-label="Volver a selección de planta">
+                    ⬅️ Volver
+                </button>
+                <h2 class="text-center">Selecciona el Modo</h2>
+                <p class="text-center mb-20" style="color: var(--text-secondary);">
+                    Has elegido: <strong id="plant-selected-name">-</strong>
+                </p>
+                
+                <div class="mode-selection-grid">
+                    <div class="mode-btn arcade" onclick="gameController.selectMode('arcade', this)" role="button" tabindex="0" aria-label="Modo Arcade">
+                        <div class="mode-icon">⚡</div>
+                        <div class="mode-title">Arcade</div>
+                        <div class="mode-description">Crecimiento rápido y dinámico</div>
+                    </div>
+                    <div class="mode-btn realistic" onclick="gameController.selectMode('realistic', this)" role="button" tabindex="0" aria-label="Modo Realista">
+                        <div class="mode-icon">🕐</div>
+                        <div class="mode-title">Realista</div>
+                        <div class="mode-description">Experiencia más pausada</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             SECCIÓN: SIMULADOR
+             ============================================ -->
+        <section id="simulator" class="section" aria-label="Simulador de crecimiento">
+            <div class="card">
+                <div class="text-center mb-20">
+                    <h2 id="sim-plant-name">Planta</h2>
+                    <span id="mode-badge" class="badge">MODO</span>
+                </div>
+
+                <!-- Visualización de la planta -->
+                <div class="plant-visual-container">
+                    <div id="plant-visual" class="plant-visual" role="img" aria-label="Estado actual de la planta">🌱</div>
+                    <div id="stage-name" class="stage-info">Semilla</div>
+                    <div id="current-stage" class="stage-info" style="font-size: 1rem; color: var(--text-secondary); margin-top: 10px;">1/6</div>
+                </div>
+
+                <!-- Barra de progreso -->
+                <div class="progress-container" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                    <div id="progress-fill" class="progress-fill" style="width: 0%;">
+                        <span id="progress-text">0%</span>
+                    </div>
+                </div>
+                <div id="time-info" class="text-center" style="color: var(--text-secondary); margin-top: 10px;">
+                    ⏳ <strong>Tiempo restante: 10:00</strong>
+                </div>
+
+                <!-- Estadísticas -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">💚 Salud</div>
+                        <div id="health" class="stat-value" style="color: var(--primary-color);">100%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">💧 Humedad</div>
+                        <div id="humidity" class="stat-value" style="color: var(--info-color);">100%</div>
+                    </div>
+                </div>
+
+                <!-- Controles -->
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <h4>⏯️ Control</h4>
+                        <div class="control-buttons">
+                            <button id="pause-btn" class="control-btn" onclick="gameController.togglePause()" aria-label="Pausar simulación">
+                                ⏸️ Pausar
+                            </button>
+                            <button class="control-btn danger" onclick="gameController.waterPlant()" aria-label="Regar planta">
+                                💧 Regar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <h4>⚡ Velocidad</h4>
+                        <div class="control-buttons">
+                            <button class="control-btn speed" onclick="gameController.changeSpeed(1, this)" aria-label="Velocidad normal">1x</button>
+                            <button class="control-btn speed active" onclick="gameController.changeSpeed(5, this)" aria-label="Velocidad rápida">5x</button>
+                            <button class="control-btn speed" onclick="gameController.changeSpeed(10, this)" aria-label="Velocidad muy rápida">10x</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn danger mt-20" onclick="gameController.exitSimulator()" aria-label="Salir del simulador">
+                    ❌ Salir
+                </button>
+            </div>
+        </section>
+
+        <!-- ============================================
+             SECCIÓN: ENCICLOPEDIA
+             ============================================ -->
+        <section id="encyclopedia" class="section" aria-label="Enciclopedia de plantas">
+            <div class="card">
+                <h2 class="text-center mb-20">📚 Tu Enciclopedia</h2>
+                <p class="text-center" style="color: var(--text-secondary); margin-bottom: 20px;">
+                    Plantas que has cultivado aparecerán aquí
+                </p>
+                <div id="no-plants" class="text-center" style="padding: 40px; color: var(--text-secondary);">
+                    <div style="font-size: 4rem; margin-bottom: 20px;">🌱</div>
+                    <p>¡Aún no has completado ninguna planta!</p>
+                    <p style="margin-top: 10px;">Empieza a cultivar para llenar tu enciclopedia</p>
+                </div>
+                <div id="encyclopedia-grid" class="encyclopedia-grid" role="list"></div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             SECCIÓN: CONFIGURACIÓN
+             ============================================ -->
+        <section id="settings" class="section" aria-label="Configuración">
+            <div class="card">
+                <h2 class="text-center mb-20">⚙️ Configuración</h2>
+                
+                <button class="btn info" onclick="dataManager.exportData()" aria-label="Exportar progreso">
+                    💾 Exportar Progreso
+                </button>
+                
+                <button class="btn warning" onclick="dataManager.clearData()" aria-label="Borrar progreso">
+                    🗑️ Borrar Todo el Progreso
+                </button>
+
+                <div class="card mt-20" style="background: rgba(255,255,255,0.05);">
+                    <h3 style="margin-bottom: 10px;">ℹ️ Acerca de</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6;">
+                        <strong>FloraCycle v2.0</strong><br>
+                        Simulador educativo de crecimiento de plantas.<br>
+                        Aprende sobre botánica de forma interactiva.<br><br>
+                        <strong>Características:</strong><br>
+                        • 8 plantas diferentes para cultivar<br>
+                        • 2 modos de juego (Arcade/Realista)<br>
+                        • Sistema de enciclopedia<br>
+                        • Guardado automático de progreso<br>
+                        • Controles de velocidad y pausa<br><br>
+                        Creado con 🌿 para aprender sobre la naturaleza
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ============================================
+         NAVEGACIÓN INFERIOR
+         ============================================ -->
+    <nav class="bottom-nav" role="navigation" aria-label="Navegación principal">
+        <button class="nav-btn active" onclick="gameController.showSection('main-menu')" aria-label="Ir al menú principal">
+            <span class="nav-icon">🏠</span>
+            <span>Inicio</span>
+        </button>
+        <button class="nav-btn" onclick="gameController.showSection('encyclopedia')" aria-label="Ir a la enciclopedia">
+            <span class="nav-icon">📚</span>
+            <span>Enciclopedia</span>
+        </button>
+        <button class="nav-btn" onclick="gameController.showSection('settings')" aria-label="Ir a configuración">
+            <span class="nav-icon">⚙️</span>
+            <span>Ajustes</span>
+        </button>
+    </nav>
+
+    <!-- ============================================
+         MODAL: DECISIÓN DE COSECHA
+         ============================================ -->
+    <div id="decision-modal" class="modal-overlay" role="dialog" aria-labelledby="decision-title" aria-modal="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="decision-title">🌾 ¡Decisión Importante!</h2>
+            </div>
+            <p class="text-center" style="color: var(--text-secondary); line-height: 1.6;">
+                Tu <strong id="modal-plant-name">planta</strong> está lista para ser cosechada.<br>
+                ¿Qué deseas hacer?
+            </p>
+            <div style="background: rgba(46,204,113,0.1); padding: 15px; border-radius: 10px; margin: 20px 0;">
+                <p style="text-align: center;">
+                    <strong>🎁 Obtendrás:</strong><br>
+                    <span id="harvest-product" style="color: var(--primary-color);">Producto</span>
+                </p>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn" onclick="gameController.chooseHarvest()" style="flex: 1;" aria-label="Cosechar planta">
+                    ✂️ Cosechar
+                </button>
+                <button class="btn info" onclick="gameController.chooseObserve()" style="flex: 1;" aria-label="Continuar observando">
+                    👁️ Observar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         MODAL: COMPLETADO
+         ============================================ -->
+    <div id="completion-modal" class="modal-overlay" role="dialog" aria-labelledby="completion-title" aria-modal="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="completion-title" style="color: var(--primary-color);">✅ ¡Completado!</h2>
+            </div>
+            <div class="text-center" style="font-size: 5rem; margin: 20px 0;">🎉</div>
+            <p class="text-center" style="color: var(--text-secondary); line-height: 1.6;">
+                ¡Has completado el ciclo de tu <strong id="completed-plant">planta</strong>!<br>
+                La información se ha guardado en tu enciclopedia.
+            </p>
+            <button class="btn mt-20" onclick="gameController.closeCompletionModal()" aria-label="Cerrar y volver al menú">
+                🏠 Volver al Menú
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================
+         JAVASCRIPT - LÓGICA DE LA APLICACIÓN
+         ============================================ -->
+    <script>
+        'use strict';
+
+        // ============================================
+        // CONSTANTES GLOBALES
+        // ============================================
+        const CONSTANTS = {
+            STORAGE_KEYS: {
+                COMPLETED_PLANTS: 'floracycle_completed_plants',
+                PLANT_DETAILS: 'floracycle_plant_details'
+            },
+            HUMIDITY_DECREASE_INTERVAL: 30, // segundos
+            HUMIDITY_DECREASE_AMOUNT: 5,
+            HEALTH_THRESHOLD_LOW: 30,
+            HEALTH_DECREASE_AMOUNT: 10,
+            NOTIFICATION_DURATION: 3000,
+            WATER_RESTORE_AMOUNT: 30
+        };
+
+        // ============================================
+        // BASE DE DATOS DE PLANTAS
+        // ============================================
+        const plantsDatabase = {
+            flowers: [
+                { 
+                    id: 'rose', 
+                    name: 'Rosa', 
+                    emoji: '🌹', 
+                    stages: ['🌱 Semilla', '🌿 Brote', '🪴 Tallo', '🌷 Botón', '🌹 Flor', '🥀 Marchita'],
+                    times: { arcade: 600, realistic: 1800 },
+                    harvest: 'Ramo de rosas',
+                    fact: 'Puede vivir hasta 35 años. Existen más de 30,000 variedades.',
+                    color: '#ff6b8b' 
+                },
+                { 
+                    id: 'sunflower', 
+                    name: 'Girasol', 
+                    emoji: '🌻',
+                    stages: ['🌱 Semilla', '🌿 Brote', '🪴 Plántula', '🌻 Capullo', '🌻 Flor', '🥀 Seca'],
+                    times: { arcade: 500, realistic: 1500 },
+                    harvest: 'Semillas de girasol',
+                    fact: 'Sigue el movimiento del sol (heliotropismo).',
+                    color: '#ffd32a' 
+                },
+                { 
+                    id: 'tulip', 
+                    name: 'Tulipán', 
+                    emoji: '🌷',
+                    stages: ['🌱 Bulbo', '🌿 Brote', '🪴 Tallo', '🌷 Capullo', '🌷 Flor', '🥀 Marchita'],
+                    times: { arcade: 400, realistic: 1200 },
+                    harvest: 'Bulbos de tulipán',
+                    fact: 'En el siglo XVII, los tulipanes valían más que el oro.',
+                    color: '#e84393' 
+                }
+            ],
+            trees: [
+                { 
+                    id: 'oak', 
+                    name: 'Roble', 
+                    emoji: '🌳',
+                    stages: ['🌰 Bellota', '🌱 Germinando', '🌿 Brote', '🪴 Árbol joven', '🌳 Roble adulto', '🍂 Otoño'],
+                    times: { arcade: 800, realistic: 2400 },
+                    harvest: 'Madera de roble',
+                    fact: 'Puede vivir más de 1000 años. Da cobijo a 500 especies.',
+                    color: '#2d3436' 
+                },
+                { 
+                    id: 'apple', 
+                    name: 'Manzano', 
+                    emoji: '🍎',
+                    stages: ['🍎 Semilla', '🌱 Germinando', '🌿 Brote', '🪴 Árbol joven', '🌸 Floración', '🍎 Con frutos'],
+                    times: { arcade: 700, realistic: 2100 },
+                    harvest: 'Manzanas',
+                    fact: 'Un manzano produce unos 100 kg de manzanas por año.',
+                    color: '#e74c3c' 
+                }
+            ],
+            vegetables: [
+                { 
+                    id: 'tomato', 
+                    name: 'Tomate', 
+                    emoji: '🍅',
+                    stages: ['🌱 Semilla', '🌿 Plántula', '🪴 Planta', '🌼 Flor', '🍅 Fruto verde', '🍅 Fruto maduro'],
+                    times: { arcade: 450, realistic: 1350 },
+                    harvest: 'Salsa de tomate',
+                    fact: 'Es una fruta, no una verdura. Contiene glutamato natural.',
+                    color: '#ff4757' 
+                },
+                { 
+                    id: 'carrot', 
+                    name: 'Zanahoria', 
+                    emoji: '🥕',
+                    stages: ['🌱 Semilla', '🌿 Brote', '🪴 Hojas', '🥕 Zanahoria pequeña', '🥕 Zanahoria madura', '🌼 Floración'],
+                    times: { arcade: 550, realistic: 1650 },
+                    harvest: 'Zanahorias',
+                    fact: 'Originalmente eran moradas, no naranjas.',
+                    color: '#e67e22' 
+                }
+            ],
+            exotic: [
+                { 
+                    id: 'cactus', 
+                    name: 'Cactus', 
+                    emoji: '🌵',
+                    stages: ['🌱 Semilla', '🌿 Brote', '🌵 Cactus pequeño', '🌵 Cactus joven', '🌸 Floración', '🌵 Maduro'],
+                    times: { arcade: 900, realistic: 2700 },
+                    harvest: 'Planta ornamental',
+                    fact: 'Puede sobrevivir años sin agua. Algunos viven 200 años.',
+                    color: '#27ae60' 
+                },
+                { 
+                    id: 'venus', 
+                    name: 'Venus Atrapamoscas', 
+                    emoji: '🪴',
+                    stages: ['🌱 Semilla', '🌿 Brote', '🪴 Planta joven', '🪴 Trampas pequeñas', '🪴 Trampas activas', '🌸 Floración'],
+                    times: { arcade: 650, realistic: 1950 },
+                    harvest: 'Planta carnívora',
+                    fact: 'Cierra su trampa en 0.1 segundos. Solo se alimenta de insectos vivos.',
+                    color: '#00b894' 
+                }
+            ]
+        };
+
+        // ============================================
+        // GESTOR DE NOTIFICACIONES
+        // ============================================
+        const notificationManager = {
+            show(message, type = 'info') {
+                try {
+                    // Eliminar notificaciones previas
+                    const existingNotifications = document.querySelectorAll('.notification');
+                    existingNotifications.forEach(n => n.remove());
+
+                    const notification = document.createElement('div');
+                    notification.className = `notification ${type}`;
+                    notification.textContent = message;
+                    notification.setAttribute('role', 'alert');
+                    notification.setAttribute('aria-live', 'polite');
+                    
+                    document.body.appendChild(notification);
+
+                    setTimeout(() => {
+                        notification.style.animation = 'fadeOut 0.3s ease-out';
+                        setTimeout(() => notification.remove(), 300);
+                    }, CONSTANTS.NOTIFICATION_DURATION);
+                } catch (error) {
+                    console.error('Error mostrando notificación:', error);
+                }
+            }
+        };
+
+        // ============================================
+        // GESTOR DE ALMACENAMIENTO DE DATOS
+        // ============================================
+        const dataManager = {
+            safeGet(key) {
+                try {
+                    const data = localStorage.getItem(key);
+                    return data ? JSON.parse(data) : null;
+                } catch (error) {
+                    console.warn('Error leyendo localStorage:', error);
+                    return null;
+                }
+            },
+
+            safeSet(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                    return true;
+                } catch (error) {
+                    console.error('Error guardando en localStorage:', error);
+                    notificationManager.show('Error al guardar datos', 'error');
+                    return false;
+                }
+            },
+
+            saveCompletion(plantData, currentCategory, outcome) {
+                try {
+                    let completedPlants = this.safeGet(CONSTANTS.STORAGE_KEYS.COMPLETED_PLANTS) || {};
+                    let plantDetails = this.safeGet(CONSTANTS.STORAGE_KEYS.PLANT_DETAILS) || {};
+
+                    if (!completedPlants[plantData.id]) {
+                        completedPlants[plantData.id] = { 
+                            completed: true, 
+                            date: new Date().toISOString() 
+                        };
+                    }
+
+                    if (!plantDetails[plantData.id]) {
+                        plantDetails[plantData.id] = { 
+                            name: plantData.name, 
+                            category: currentCategory, 
+                            emoji: plantData.emoji,
+                            facts: [] 
+                        };
+                    }
+
+                    const fact = outcome === 'harvested'
+                        ? `Recolectado como: ${plantData.harvest}`
+                        : `Observado ciclo completo: ${plantData.fact}`;
+
+                    plantDetails[plantData.id].facts.push({
+                        type: outcome === 'harvested' ? 'harvest' : 'observation',
+                        text: fact,
+                        date: new Date().toISOString()
+                    });
+
+                    this.safeSet(CONSTANTS.STORAGE_KEYS.COMPLETED_PLANTS, completedPlants);
+                    this.safeSet(CONSTANTS.STORAGE_KEYS.PLANT_DETAILS, plantDetails);
+                    
+                    notificationManager.show('¡Progreso guardado!', 'info');
+                    return true;
+                } catch (error) {
+                    console.error('Error guardando progreso:', error);
+                    notificationManager.show('Error al guardar progreso', 'error');
+                    return false;
+                }
+            },
+
+            clearData() {
+                if (confirm('⚠️ ¿Borrar TODO tu progreso? Esta acción no se puede deshacer.')) {
+                    try {
+                        localStorage.removeItem(CONSTANTS.STORAGE_KEYS.COMPLETED_PLANTS);
+                        localStorage.removeItem(CONSTANTS.STORAGE_KEYS.PLANT_DETAILS);
+                        notificationManager.show('Progreso borrado correctamente', 'info');
+                        gameController.loadEncyclopedia();
+                    } catch (error) {
+                        console.error('Error borrando datos:', error);
+                        notificationManager.show('Error al borrar datos', 'error');
+                    }
+                }
+            },
+
+            exportData() {
+                try {
+                    const data = {
+                        completedPlants: this.safeGet(CONSTANTS.STORAGE_KEYS.COMPLETED_PLANTS) || {},
+                        plantDetails: this.safeGet(CONSTANTS.STORAGE_KEYS.PLANT_DETAILS) || {},
+                        exportDate: new Date().toISOString(),
+                        version: '2.0'
+                    };
+
+                    const dataStr = JSON.stringify(data, null, 2);
+                    const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+                    
+                    const link = document.createElement('a');
+                    link.href = dataUri;
+                    link.download = `FloraCycle_Progreso_${new Date().toISOString().split('T')[0]}.json`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    
+                    notificationManager.show('Progreso exportado exitosamente', 'info');
+                } catch (error) {
+                    console.error('Error exportando datos:', error);
+                    notificationManager.show('Error al exportar datos', 'error');
+                }
+            }
+        };
+
+        // ============================================
+        // CONTROLADOR PRINCIPAL DEL JUEGO
+        // ============================================
+        const gameController = {
+            // Estado del juego
+            currentCategory: '',
+            selectedPlant: null,
+            selectedMode: 'arcade',
+            gameInterval: null,
+            isPaused: false,
+            gameSpeed: 5,
+            currentStage: 0,
+            elapsedTime: 0,
+            totalTime: 600,
+            plantData: null,
+            health: 100,
+            humidity: 100,
+
+            // Navegación entre secciones
+            showSection(sectionId) {
+                try {
+                    // Ocultar todas las secciones
+                    document.querySelectorAll('.section').forEach(section => {
+                        section.classList.remove('active');
+                    });
+
+                    // Mostrar la sección solicitada
+                    const targetSection = document.getElementById(sectionId);
+                    if (targetSection) {
+                        targetSection.classList.add('active');
+                    } else {
+                        console.error(`Sección no encontrada: ${sectionId}`);
+                        return;
+                    }
+
+                    // Actualizar navegación inferior
+                    document.querySelectorAll('.nav-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+
+                    const navButtons = {
+                        'main-menu': 0,
+                        'encyclopedia': 1,
+                        'settings': 2
+                    };
+
+                    if (navButtons.hasOwnProperty(sectionId)) {
+                        const navBtn = document.querySelectorAll('.nav-btn')[navButtons[sectionId]];
+                        if (navBtn) navBtn.classList.add('active');
+                    }
+
+                    // Cargar enciclopedia si es necesario
+                    if (sectionId === 'encyclopedia') {
+                        this.loadEncyclopedia();
+                    }
+
+                    // Limpiar intervalo si salimos del simulador
+                    if (sectionId !== 'simulator' && this.gameInterval) {
+                        clearInterval(this.gameInterval);
+                        this.gameInterval = null;
+                    }
+                } catch (error) {
+                    console.error('Error cambiando de sección:', error);
+                    notificationManager.show('Error de navegación', 'error');
+                }
+            },
+
+            showCategory(category) {
+                try {
+                    this.currentCategory = category;
+                    
+                    const categoryNames = {
+                        flowers: '🌸 Flores',
+                        trees: '🌳 Árboles',
+                        vegetables: '🥬 Vegetales',
+                        exotic: '🌵 Plantas Exóticas'
+                    };
+
+                    const categoryTitle = document.getElementById('category-title');
+                    if (categoryTitle) {
+                        categoryTitle.textContent = categoryNames[category] || 'Plantas';
+                    }
+
+                    const plantsGrid = document.getElementById('plants-grid');
+                    if (!plantsGrid) {
+                        console.error('Grid de plantas no encontrado');
+                        return;
+                    }
+
+                    plantsGrid.innerHTML = '';
+
+                    const completedPlants = dataManager.safeGet(CONSTANTS.STORAGE_KEYS.COMPLETED_PLANTS) || {};
+                    const plants = plantsDatabase[category] || [];
+
+                    plants.forEach(plant => {
+                        const isCompleted = completedPlants && completedPlants[plant.id];
+                        const div = document.createElement('div');
+                        div.className = `plant-card ${isCompleted ? 'completed' : ''}`;
+                        div.setAttribute('role', 'listitem');
+                        div.setAttribute('tabindex', '0');
+                        div.setAttribute('aria-label', `${plant.name}${isCompleted ? ' - Completada' : ''}`);
+                        
+                        div.innerHTML = `
+                            <div class="plant-emoji">${plant.emoji}</div>
+                            <h3>${plant.name}</h3>
+                            ${isCompleted ? '<p style="color:#27ae60;font-size:0.8rem;margin-top:5px;">✅ Completada</p>' : ''}
+                        `;
+                        
+                        div.onclick = () => this.selectPlant(plant);
+                        div.onkeypress = (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                this.selectPlant(plant);
+                            }
+                        };
+                        
+                        plantsGrid.appendChild(div);
+                    });
+
+                    this.showSection('plant-selection');
+                } catch (error) {
+                    console.error('Error mostrando categoría:', error);
+                    notificationManager.show('Error cargando plantas', 'error');
+                }
+            },
+
+            selectPlant(plant) {
+                try {
+                    if (!plant) {
+                        console.error('Planta no válida');
+                        return;
+                    }
+
+                    this.selectedPlant = plant;
+                    const plantNameEl = document.getElementById('plant-selected-name');
+                    if (plantNameEl) {
+                        plantNameEl.textContent = plant.name;
+                    }
+                    
+                    // Resetear selección de modo
+                    document.querySelectorAll('.mode-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    this.showSection('mode-selection');
+                } catch (error) {
+                    console.error('Error seleccionando planta:', error);
+                    notificationManager.show('Error al seleccionar planta', 'error');
+                }
+            },
+
+            selectMode(mode, button) {
+                try {
+                    if (!['arcade', 'realistic'].includes(mode)) {
+                        console.error('Modo no válido:', mode);
+                        return;
+                    }
+
+                    this.selectedMode = mode;
+                    
+                    document.querySelectorAll('.mode-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    if (button) {
+                        button.classList.add('active');
+                    }
+                    
+                    setTimeout(() => this.startSimulation(), 500);
+                } catch (error) {
+                    console.error('Error seleccionando modo:', error);
+                    notificationManager.show('Error al iniciar simulación', 'error');
+                }
+            },
+
+            startSimulation() {
+                try {
+                    if (!this.selectedPlant) {
+                        console.error('No hay planta seleccionada');
+                        notificationManager.show('Error: No hay planta seleccionada', 'error');
+                        return;
+                    }
+
+                    // Inicializar estado del juego
+                    this.plantData = this.selectedPlant;
+                    this.currentStage = 0;
+                    this.elapsedTime = 0;
+                    this.health = 100;
+                    this.humidity = 100;
+                    this.isPaused = false;
+                    this.totalTime = this.plantData.times[this.selectedMode] || 600;
+
+                    // Actualizar UI
+                    const simPlantName = document.getElementById('sim-plant-name');
+                    const modeBadge = document.getElementById('mode-badge');
+                    
+                    if (simPlantName) simPlantName.textContent = this.plantData.name;
+                    if (modeBadge) {
+                        modeBadge.textContent = `MODO ${this.selectedMode.toUpperCase()}`;
+                        modeBadge.className = `badge mode-btn ${this.selectedMode}`;
+                    }
+
+                    // Resetear botón de pausa
+                    const pauseBtn = document.getElementById('pause-btn');
+                    if (pauseBtn) pauseBtn.innerHTML = '⏸️ Pausar';
+
+                    this.showSection('simulator');
+                    this.updatePlantVisual();
+
+                    // Iniciar loop del juego
+                    if (this.gameInterval) {
+                        clearInterval(this.gameInterval);
+                    }
+                    this.gameInterval = setInterval(() => this.gameLoop(), 1000);
+                    
+                    notificationManager.show(`¡Simulación iniciada: ${this.plantData.name}!`, 'info');
+                } catch (error) {
+                    console.error('Error iniciando simulación:', error);
+                    notificationManager.show('Error al iniciar simulación', 'error');
+                }
+            },
+
+            gameLoop() {
+                try {
+                    if (this.isPaused) return;
+
+                    this.elapsedTime += this.gameSpeed;
+                    
+                    // Calcular etapa actual
+                    const stageDuration = this.totalTime / this.plantData.stages.length;
+                    const newStage = Math.min(
+                        Math.floor(this.elapsedTime / stageDuration), 
+                        this.plantData.stages.length - 1
+                    );
+
+                    // Cambio de etapa
+                    if (newStage !== this.currentStage) {
+                        this.currentStage = newStage;
+                        this.updatePlantVisual();
+                        
+                        // Mostrar modal de decisión en penúltima etapa
+                        if (this.currentStage === this.plantData.stages.length - 2) {
+                            this.showDecisionModal();
+                        }
+                    }
+
+                    this.updateStats();
+
+                    // Verificar si terminó la simulación
+                    if (this.elapsedTime >= this.totalTime && !this.isPaused) {
+                        this.endSimulation('natural');
+                    }
+                } catch (error) {
+                    console.error('Error en el loop del juego:', error);
+                    this.exitSimulator();
+                }
+            },
+
+            updatePlantVisual() {
+                try {
+                    if (!this.plantData || !this.plantData.stages) return;
+
+                    const visual = document.getElementById('plant-visual');
+                    const stageName = document.getElementById('stage-name');
+                    const currentStageEl = document.getElementById('current-stage');
+                    const progressFill = document.getElementById('progress-fill');
+                    const progressText = document.getElementById('progress-text');
+                    const timeInfo = document.getElementById('time-info');
+
+                    // Actualizar emoji de la planta
+                    if (visual) {
+                        const emoji = this.plantData.stages[this.currentStage].split(' ')[0];
+                        visual.textContent = emoji;
+                        visual.classList.add('growing');
+                        setTimeout(() => visual.classList.remove('growing'), 500);
+                    }
+
+                    // Actualizar nombre de etapa
+                    if (stageName) {
+                        stageName.textContent = this.plantData.stages[this.currentStage];
+                    }
+
+                    // Actualizar contador de etapa
+                    if (currentStageEl) {
+                        currentStageEl.textContent = `${this.currentStage + 1}/${this.plantData.stages.length}`;
+                    }
+
+                    // Actualizar barra de progreso
+                    const progress = Math.min((this.elapsedTime / this.totalTime) * 100, 100);
+                    if (progressFill) {
+                        progressFill.style.width = `${progress}%`;
+                        progressFill.setAttribute('aria-valuenow', Math.round(progress));
+                    }
+                    if (progressText) {
+                        progressText.textContent = `${Math.round(progress)}%`;
+                    }
+
+                    // Actualizar tiempo restante
+                    if (timeInfo) {
+                        const timeLeft = Math.max(0, this.totalTime - this.elapsedTime);
+                        const minutes = Math.floor(timeLeft / 60);
+                        const seconds = Math.floor(timeLeft % 60);
+                        timeInfo.innerHTML = `⏳ <strong>Tiempo restante: ${minutes}:${seconds.toString().padStart(2, '0')}</strong>`;
+                    }
+                } catch (error) {
+                    console.error('Error actualizando visual:', error);
+                }
+            },
+
+            updateStats() {
+                try {
+                    // Disminuir humedad periódicamente
+                    if (this.elapsedTime % CONSTANTS.HUMIDITY_DECREASE_INTERVAL === 0 && this.elapsedTime > 0) {
+                        this.humidity = Math.max(0, this.humidity - CONSTANTS.HUMIDITY_DECREASE_AMOUNT);
+                        
+                        // Si humedad es baja, disminuir salud
+                        if (this.humidity < CONSTANTS.HEALTH_THRESHOLD_LOW) {
+                            this.health = Math.max(0, this.health - CONSTANTS.HEALTH_DECREASE_AMOUNT);
+                            notificationManager.show('⚠️ ¡La planta necesita agua!', 'warning');
+                        }
+                    }
+
+                    // Actualizar UI de estadísticas
+                    const healthEl = document.getElementById('health');
+                    const humidityEl = document.getElementById('humidity');
+
+                    if (healthEl) {
+                        healthEl.textContent = `${Math.round(this.health)}%`;
+                        
+                        if (this.health > 70) healthEl.style.color = '#27ae60';
+                        else if (this.health > 30) healthEl.style.color = '#f39c12';
+                        else healthEl.style.color = '#e74c3c';
+                    }
+
+                    if (humidityEl) {
+                        humidityEl.textContent = `${Math.round(this.humidity)}%`;
+                        
+                        if (this.humidity > 70) humidityEl.style.color = '#3498db';
+                        else if (this.humidity > 30) humidityEl.style.color = '#f39c12';
+                        else humidityEl.style.color = '#e74c3c';
+                    }
+
+                    // Game over si la salud llega a 0
+                    if (this.health <= 0) {
+                        notificationManager.show('💀 ¡La planta ha muerto por falta de cuidados!', 'error');
+                        setTimeout(() => this.exitSimulator(), 2000);
+                    }
+                } catch (error) {
+                    console.error('Error actualizando estadísticas:', error);
+                }
+            },
+
+            waterPlant() {
+                try {
+                    if (this.humidity >= 100) {
+                        notificationManager.show('La planta ya tiene suficiente agua', 'info');
+                        return;
+                    }
+
+                    this.humidity = Math.min(100, this.humidity + CONSTANTS.WATER_RESTORE_AMOUNT);
+                    notificationManager.show('💧 ¡Planta regada!', 'info');
+                    this.updateStats();
+                } catch (error) {
+                    console.error('Error regando planta:', error);
+                }
+            },
+
+            togglePause() {
+                try {
+                    this.isPaused = !this.isPaused;
+                    const pauseBtn = document.getElementById('pause-btn');
+                    
+                    if (pauseBtn) {
+                        pauseBtn.innerHTML = this.isPaused ? '▶️ Reanudar' : '⏸️ Pausar';
+                    }
+                    
+                    notificationManager.show(
+                        this.isPaused ? 'Simulación pausada' : 'Simulación reanudada', 
+                        'info'
+                    );
+                } catch (error) {
+                    console.error('Error pausando:', error);
+                }
+            },
+
+            changeSpeed(speed, button) {
+                try {
+                    if (speed <= 0) {
+                        console.error('Velocidad no válida:', speed);
+                        return;
+                    }
+
+                    this.gameSpeed = speed;
+                    
+                    document.querySelectorAll('.control-btn.speed').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    if (button) {
+                        button.classList.add('active');
+                    }
+                    
+                    notificationManager.show(`Velocidad cambiada a ${speed}x`, 'info');
+                } catch (error) {
+                    console.error('Error cambiando velocidad:', error);
+                }
+            },
+
+            exitSimulator() {
+                if (confirm('⚠️ ¿Salir de la simulación? Tu progreso no se guardará.')) {
+                    try {
+                        if (this.gameInterval) {
+                            clearInterval(this.gameInterval);
+                            this.gameInterval = null;
+                        }
+                        this.showSection('main-menu');
+                        notificationManager.show('Simulación finalizada', 'info');
+                    } catch (error) {
+                        console.error('Error saliendo del simulador:', error);
+                    }
+                }
+            },
+
+            showDecisionModal() {
+                try {
+                    this.isPaused = true;
+                    
+                    const modalPlantName = document.getElementById('modal-plant-name');
+                    const harvestProduct = document.getElementById('harvest-product');
+                    const decisionModal = document.getElementById('decision-modal');
+                    
+                    if (modalPlantName) modalPlantName.textContent = this.plantData.name.toLowerCase();
+                    if (harvestProduct) harvestProduct.textContent = this.plantData.harvest;
+                    if (decisionModal) decisionModal.classList.add('show');
+                    
+                } catch (error) {
+                    console.error('Error mostrando modal de decisión:', error);
+                }
+            },
+
+            chooseHarvest() {
+                try {
+                    const decisionModal = document.getElementById('decision-modal');
+                    if (decisionModal) decisionModal.classList.remove('show');
+                    
+                    this.endSimulation('harvested');
+                } catch (error) {
+                    console.error('Error cosechando:', error);
+                }
+            },
+
+            chooseObserve() {
+                try {
+                    this.isPaused = false;
+                    const decisionModal = document.getElementById('decision-modal');
+                    if (decisionModal) decisionModal.classList.remove('show');
+                    
+                    notificationManager.show('Continuando observación...', 'info');
+                } catch (error) {
+                    console.error('Error reanudando observación:', error);
+                }
+            },
+
+            endSimulation(outcome) {
+                try {
+                    if (this.gameInterval) {
+                        clearInterval(this.gameInterval);
+                        this.gameInterval = null;
+                    }
+
+                    dataManager.saveCompletion(this.plantData, this.currentCategory, outcome);
+
+                    const modal = document.getElementById('completion-modal');
+                    const title = document.getElementById('completion-title');
+                    const completedPlant = document.getElementById('completed-plant');
+
+                    if (completedPlant) completedPlant.textContent = this.plantData.name.toLowerCase();
+
+                    if (title) {
+                        if (outcome === 'harvested') {
+                            title.textContent = '✂️ ¡Recolectado!';
+                            title.style.color = '#e74c3c';
+                        } else {
+                            title.textContent = '🌱 Ciclo Natural Completo';
+                            title.style.color = '#27ae60';
+                        }
+                    }
+
+                    if (modal) modal.classList.add('show');
+                } catch (error) {
+                    console.error('Error finalizando simulación:', error);
+                    this.showSection('main-menu');
+                }
+            },
+
+            closeCompletionModal() {
+                try {
+                    const completionModal = document.getElementById('completion-modal');
+                    if (completionModal) completionModal.classList.remove('show');
+                    
+                    this.showSection('main-menu');
+                } catch (error) {
+                    console.error('Error cerrando modal:', error);
+                }
+            },
+
+            loadEncyclopedia() {
+                try {
+                    const grid = document.getElementById('encyclopedia-grid');
+                    const noPlants = document.getElementById('no-plants');
+                    const plantDetails = dataManager.safeGet(CONSTANTS.STORAGE_KEYS.PLANT_DETAILS) || {};
+
+                    if (!grid || !noPlants) {
+                        console.error('Elementos de enciclopedia no encontrados');
+                        return;
+                    }
+
+                    if (Object.keys(plantDetails).length === 0) {
+                        noPlants.style.display = 'block';
+                        grid.innerHTML = '';
+                        return;
+                    }
+
+                    noPlants.style.display = 'none';
+                    grid.innerHTML = '';
+
+                    Object.keys(plantsDatabase).forEach(cat => {
+                        plantsDatabase[cat].forEach(plant => {
+                            const details = plantDetails[plant.id] || {};
+                            const isCompleted = !!details.name;
+                            
+                            const card = document.createElement('div');
+                            card.className = `encyclopedia-card ${isCompleted ? 'completed' : ''}`;
+                            card.setAttribute('role', 'listitem');
+                            
+                            let factsHTML = '';
+                            if (details.facts && details.facts.length > 0) {
+                                details.facts.forEach(f => {
+                                    factsHTML += `<p style="font-size:0.8rem;color:#b2bec3;margin:5px 0;text-align:left;">${f.type === 'harvest' ? '✂️' : '👁️'} ${f.text}</p>`;
+                                });
+                            }
+
+                            card.innerHTML = `
+                                <div style="font-size:3rem;">${plant.emoji}</div>
+                                <h3>${plant.name}</h3>
+                                ${isCompleted ? 
+                                    `<div style="margin-top:10px;">${factsHTML}</div>` :
+                                    `<p style="color:#b2bec3;font-size:0.9rem;margin-top:10px;">No completada aún</p>`
+                                }
+                            `;
+                            
+                            grid.appendChild(card);
+                        });
+                    });
+                } catch (error) {
+                    console.error('Error cargando enciclopedia:', error);
+                    notificationManager.show('Error cargando enciclopedia', 'error');
+                }
+            }
+        };
+
+        // ============================================
+        // INICIALIZACIÓN
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                console.log('🌿 Iniciando FloraCycle v2.0...');
+
+                // Cargar enciclopedia
+                gameController.loadEncyclopedia();
+                gameController.showSection('main-menu');
+
+                // Configurar cierre de modales al hacer clic fuera
+                document.querySelectorAll('.modal-overlay').forEach(modal => {
+                    modal.addEventListener('click', function(e) {
+                        if (e.target === this) {
+                            this.classList.remove('show');
+                            if (this.id === 'decision-modal') {
+                                gameController.isPaused = false;
+                            }
+                        }
+                    });
+                });
+
+                // Asegurar feedback táctil en dispositivos móviles
+                document.querySelectorAll('button, .plant-card, .category-card').forEach(el => {
+                    el.style.cursor = 'pointer';
+                    el.addEventListener('touchstart', () => {}, { passive: true });
+                });
+
+                // Soporte de teclado para navegación
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape') {
+                        // Cerrar modales con ESC
+                        document.querySelectorAll('.modal-overlay.show').forEach(modal => {
+                            modal.classList.remove('show');
+                        });
+                    }
+                });
+
+                // Prevenir zoom en iOS en inputs/buttons
+                document.addEventListener('touchstart', function(e) {
+                    if (e.touches.length > 1) {
+                        e.preventDefault();
+                    }
+                }, { passive: false });
+
+                console.log('✅ FloraCycle cargado correctamente');
+                notificationManager.show('¡Bienvenido a FloraCycle!', 'info');
+                
+            } catch (error) {
+                console.error('❌ Error fatal al inicializar:', error);
+                alert('Error al cargar la aplicación. Por favor recarga la página.');
+            }
+        });
+
+        // Limpiar intervalos al cerrar/recargar la página
+        window.addEventListener('beforeunload', function() {
+            if (gameController.gameInterval) {
+                clearInterval(gameController.gameInterval);
+            }
+        });
+    </script>
+</body>
+</html>
